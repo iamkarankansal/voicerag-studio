@@ -4,6 +4,12 @@ A real-time voice AI agent built on LiveKit that answers from a custom knowledge
 
 Create a knowledge base, add links, notes or files, then just **talk** to it. The agent answers out loud and tells you which source each answer came from.
 
+## Demo
+
+[![VoiceRAG Studio demo video](docs/demo-thumbnail.jpg)](https://drive.google.com/file/d/1SjUUNoD75BVn1010JVq590ojaN1M7_me/view?usp=sharing)
+
+▶️ **[Watch the demo video (2:45)](https://drive.google.com/file/d/1SjUUNoD75BVn1010JVq590ojaN1M7_me/view?usp=sharing)**: creating a knowledge base, adding a link, notes and a PDF, testing retrieval, and a live voice call with citations, a "not in my sources" refusal and per-turn metrics.
+
 ## Features
 
 - **Multiple knowledge bases**, each with its own name, persona, system prompt, greeting and default model.
