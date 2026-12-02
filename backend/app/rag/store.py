@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import uuid
-from functools import lru_cache
 
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as qm
@@ -28,10 +28,15 @@ class VectorStore:
 
     def _ensure(self) -> None:
         if not self.client.collection_exists(self.collection):
-            self.client.create_collection(
-                self.collection,
-                vectors_config=qm.VectorParams(size=self.embedder.dim, distance=qm.Distance.COSINE),
-            )
+            try:
+                self.client.create_collection(
+                    self.collection,
+                    vectors_config=qm.VectorParams(size=self.embedder.dim, distance=qm.Distance.COSINE),
+                )
+            except Exception:
+                # another worker created it between our check and create (HTTP 409)
+                if not self.client.collection_exists(self.collection):
+                    raise
             for key in ("kb_id", "source_id"):
                 try:
                     self.client.create_payload_index(self.collection, key, qm.PayloadSchemaType.KEYWORD)
@@ -92,8 +97,21 @@ class VectorStore:
         return [{**(p.payload or {}), "score": float(p.score)} for p in res.points]
 
 
-@lru_cache
+_store: VectorStore | None = None
+_store_lock = threading.Lock()
+
+
 def get_store() -> VectorStore:
+    """Process-wide store. Locked so concurrent ingestion threads don't race to create it."""
+    global _store
+    if _store is None:
+        with _store_lock:
+            if _store is None:
+                _store = _build_store()
+    return _store
+
+
+def _build_store() -> VectorStore:
     s = get_settings()
     if s.qdrant_url == ":memory:":
         client = QdrantClient(location=":memory:")

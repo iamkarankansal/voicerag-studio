@@ -128,3 +128,28 @@ def test_token_and_calls(client):
     assert c["avg_ttfa_ms"] == 500 and c["tool_calls"] == 1 and c["avg_score"] == 0.8
     assert len(client.get(f"/api/kbs/{kb['id']}/calls").json()) == 1
     assert client.get(f"/api/kbs/{kb['id']}").json()["call_count"] == 1
+
+
+def test_get_store_is_thread_safe(client):
+    """Concurrent ingestion threads must share one store (regression: Qdrant 409 on create)."""
+    import threading
+
+    from app.rag import store as store_mod
+
+    saved = store_mod._store
+    store_mod._store = None
+    try:
+        got, barrier = [], threading.Barrier(8)
+
+        def worker():
+            barrier.wait()
+            got.append(store_mod.get_store())
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert len(got) == 8 and all(s is got[0] for s in got)
+    finally:
+        store_mod._store = saved

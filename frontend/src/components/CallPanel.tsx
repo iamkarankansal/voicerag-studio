@@ -171,6 +171,11 @@ function ActiveCall({ kb, model }: { kb: KB; model: ModelName }) {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [lines, citationsByMsg]);
 
+  // bring the whole call card into view when the call starts
+  useEffect(() => {
+    document.getElementById("call-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   const agentReady = !["disconnected", "connecting", "initializing"].includes(state);
   useEffect(() => {
     if (agentReady) return setSlowAgent(false);
@@ -181,7 +186,7 @@ function ActiveCall({ kb, model }: { kb: KB; model: ModelName }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       {/* left: visualizer + transcript */}
-      <div className="card flex min-h-[560px] flex-col overflow-hidden">
+      <div id="call-card" className="card flex h-[calc(100vh-7rem)] min-h-[460px] scroll-mt-20 flex-col overflow-hidden">
         <div className="flex items-center justify-between border-b border-ink-800 px-5 py-3">
           <div className="flex items-center gap-2 text-sm">
             <span className={`h-2 w-2 rounded-full ${agentReady ? "bg-emerald-400" : "animate-pulse bg-amber-400"}`} />
@@ -203,7 +208,7 @@ function ActiveCall({ kb, model }: { kb: KB; model: ModelName }) {
           <BarVisualizer state={state} trackRef={audioTrack} barCount={7} options={{ minHeight: 16 }} />
         </div>
 
-        <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div ref={scroller} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {slowAgent && (
             <ErrorNote error="The agent hasn't joined yet. Is the Python agent worker running and connected to the same LiveKit project?" />
           )}
